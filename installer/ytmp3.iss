@@ -9,6 +9,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ArchiveExtraction=full
 WizardStyle=modern
+SetupIconFile=installer\icon.ico
+UninstallDisplayIcon={uninstallexe}
 SourceDir=..
 OutputDir=dist
 OutputBaseFilename=YTMP3-Setup
@@ -18,7 +20,7 @@ InfoAfterFile=installer\next-steps.txt
 Type: filesandordirs; Name: "{app}\host"
 
 [Files]
-Source: "extension\*"; DestDir: "{app}\extension"; Flags: ignoreversion
+Source: "extension\*"; DestDir: "{app}\extension"; Flags: recursesubdirs ignoreversion
 Source: "host\*.py"; DestDir: "{app}\host"; Flags: ignoreversion
 Source: "host\com.ytmp3.host.json"; DestDir: "{app}\host"; Flags: ignoreversion
 Source: "installer\host.bat"; DestDir: "{app}\host"; Flags: ignoreversion
