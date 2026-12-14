@@ -1,0 +1,10 @@
+One last step: add the extension to your browser.
+
+1. Click Next, then Finish. The YTMP3 folder will open.
+2. In Chrome, Brave or Edge, open this address: chrome://extensions
+3. Turn on "Developer mode".
+4. Drag the "extension" folder from the YTMP3 folder onto that page.
+
+Done! Open a YouTube video, click the YTMP3 icon and choose MP3 or WAV.
+
+If downloads ever stop working, run "Update YTMP3" from the Start menu.
