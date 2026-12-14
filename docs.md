@@ -26,6 +26,10 @@ The background worker owns the connection, so a download continues after the pop
 
 The `key` in `manifest.json` gives the extension the same ID on every computer. The host accepts connections only from that ID, listed in `allowed_origins` in `com.ytmp3.host.json`. Changing the key requires updating both files.
 
+## Icon
+
+`assets/icon.svg` is the source. After changing it, export it to `extension/icons/` as 16, 32, 48 and 128 px PNG files and to `installer/icon.ico`.
+
 ## Host
 
 | File | Responsibility |
