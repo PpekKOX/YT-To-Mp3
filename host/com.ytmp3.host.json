@@ -1,0 +1,7 @@
+{
+	"name": "com.ytmp3.host",
+	"description": "Downloads YouTube audio for the YTMP3 extension",
+	"path": "host.bat",
+	"type": "stdio",
+	"allowed_origins": ["chrome-extension://kmohlgheffnmdbjhhcolbhklbapenjni/"]
+}
