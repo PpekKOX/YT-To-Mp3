@@ -1,0 +1,57 @@
+:root {
+	color-scheme: light dark;
+}
+
+body {
+	width: 260px;
+	margin: 0;
+	padding: 16px;
+	font: 14px/1.4 system-ui, sans-serif;
+}
+
+h1 {
+	margin: 0 0 12px;
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+
+.formats {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+
+button {
+	padding: 10px;
+	border: 0;
+	border-radius: 8px;
+	background: #c4122f;
+	color: #fff;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+button:hover {
+	background: #a50f27;
+}
+
+button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+progress {
+	width: 100%;
+	margin-top: 12px;
+	accent-color: #c4122f;
+}
+
+#status {
+	margin: 8px 0 0;
+	overflow-wrap: anywhere;
+}
+
+#status:empty {
+	display: none;
+}

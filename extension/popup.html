@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<title>YTMP3</title>
+		<link rel="stylesheet" href="popup.css">
+		<script type="module" src="popup.js"></script>
+	</head>
+	<body>
+		<h1 id="title">YTMP3</h1>
+		<div class="formats">
+			<button data-format="mp3" disabled>MP3</button>
+			<button data-format="wav" disabled>WAV</button>
+		</div>
+		<progress id="progress" max="100" aria-labelledby="status" hidden></progress>
+		<p id="status" role="status"></p>
+	</body>
+</html>
