@@ -6,6 +6,16 @@ Works in Chrome, Brave and Edge on Windows.
 
 ## Installation
 
+1. Download `YTMP3-Setup.exe` from [Releases](https://github.com/PpekKOX/YT-To-Mp3/releases) and run it. It downloads about 200 MB and does not need administrator rights.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Drag the `extension` folder from the YTMP3 folder onto that page, or click **Load unpacked** and select `%LOCALAPPDATA%\Programs\YTMP3\extension`.
+
+The installer is not signed, so Windows may show a warning. Uninstall YTMP3 from the Windows settings and remove the extension from the browser.
+
+## Manual installation
+
+Use this to run YTMP3 directly from the repository.
+
 1. Install [Python 3](https://www.python.org/downloads/) with the `py` launcher, [Node.js 22+](https://nodejs.org/), yt-dlp and ffmpeg:
 
 	```powershell
@@ -32,16 +42,22 @@ Open a YouTube video, click the YTMP3 icon and choose **MP3** or **WAV**. The fi
 
 | Message | Solution |
 | --- | --- |
-| `Specified native messaging host not found.` | Run `host\install.ps1`. |
-| `yt-dlp was not found.` | Install yt-dlp and restart the browser. |
-| `ffmpeg not found` | Install ffmpeg and restart the browser. |
-| Downloads that used to work now fail | Run `winget upgrade yt-dlp.yt-dlp`. |
+| `Specified native messaging host not found.` | Run `YTMP3-Setup.exe` again, or `host\install.ps1` for a manual installation. |
+| `yt-dlp was not found.` | Run `YTMP3-Setup.exe` again, or install yt-dlp and restart the browser. |
+| `ffmpeg not found` | Run `YTMP3-Setup.exe` again, or install ffmpeg and restart the browser. |
+| Downloads that used to work now fail | Run **Update YTMP3** from the Start menu, or `winget upgrade yt-dlp.yt-dlp` for a manual installation. |
 
 ## Development
 
 ```powershell
 py -3 -m unittest discover tests
 node --test "tests/*.test.mjs"
+```
+
+To build `dist\YTMP3-Setup.exe`, install [Inno Setup 6.7+](https://jrsoftware.org/isinfo.php) and run:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\ytmp3.iss
 ```
 
 See [docs.md](docs.md) for how the project works.
