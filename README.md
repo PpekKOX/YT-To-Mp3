@@ -65,3 +65,7 @@ See [docs.md](docs.md) for how the project works.
 ## Legal
 
 Only download videos you own or have permission to download. YouTube's Terms of Service do not allow downloading without permission.
+
+## License
+
+[MIT](LICENSE)
