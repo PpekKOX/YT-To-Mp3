@@ -8,6 +8,16 @@
 	</head>
 	<body>
 		<h1 id="title">YTMP3</h1>
+		<div id="section" class="section" hidden>
+			<div class="slider">
+				<input id="start" type="range" value="0" aria-label="Start">
+				<input id="end" type="range" value="100" aria-label="End">
+			</div>
+			<div class="times">
+				<input id="start-time" aria-label="Start time">
+				<input id="end-time" aria-label="End time">
+			</div>
+		</div>
 		<div class="formats">
 			<button data-format="mp3" disabled>MP3</button>
 			<button data-format="wav" disabled>WAV</button>

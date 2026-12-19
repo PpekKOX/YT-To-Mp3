@@ -3,7 +3,7 @@
 }
 
 body {
-	width: 260px;
+	width: 300px;
 	margin: 0;
 	padding: 16px;
 	font: 14px/1.4 system-ui, sans-serif;
@@ -13,6 +13,76 @@ h1 {
 	margin: 0 0 12px;
 	font-size: 14px;
 	overflow-wrap: anywhere;
+}
+
+.section {
+	margin-bottom: 12px;
+}
+
+.slider {
+	position: relative;
+	height: 16px;
+}
+
+.slider::before {
+	content: "";
+	position: absolute;
+	inset: 6px 8px;
+	border-radius: 2px;
+	background: linear-gradient(
+		to right,
+		#8886 calc(var(--start) * 100%),
+		#c4122f calc(var(--start) * 100%) calc(var(--end) * 100%),
+		#8886 calc(var(--end) * 100%)
+	);
+}
+
+.slider input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	margin: 0;
+	appearance: none;
+	background: none;
+	outline: none;
+	pointer-events: none;
+}
+
+.slider input::-webkit-slider-thumb {
+	appearance: none;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #c4122f;
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+.slider input:focus-visible::-webkit-slider-thumb {
+	outline: 2px solid CanvasText;
+	outline-offset: 1px;
+}
+
+.times {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 8px;
+}
+
+.times input {
+	box-sizing: border-box;
+	width: 80px;
+	padding: 4px 8px;
+	border: 1px solid #8886;
+	border-radius: 6px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+}
+
+#end-time {
+	text-align: right;
 }
 
 .formats {

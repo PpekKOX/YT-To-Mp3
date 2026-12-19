@@ -1,9 +1,12 @@
+import { getDuration } from "./player.js";
+import { getSection, showSection } from "./section.js";
 import { getVideoId } from "./video-id.js";
 
 const title = document.querySelector("#title");
 const buttons = document.querySelectorAll("button");
 const progress = document.querySelector("#progress");
 const status = document.querySelector("#status");
+const section = document.querySelector("#section");
 
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 const videoId = getVideoId(tab.url);
@@ -26,11 +29,21 @@ function render(job) {
 
 buttons.forEach((button) =>
 	button.addEventListener("click", () =>
-		chrome.runtime.sendMessage({ videoId, format: button.dataset.format }),
+		chrome.runtime.sendMessage({ videoId, format: button.dataset.format, ...getSection() }),
 	),
 );
 
-chrome.storage.session.onChanged.addListener(({ job }) => render(job.newValue));
+section.addEventListener("input", () =>
+	chrome.storage.session.set({ [videoId]: getSection() }),
+);
+
+chrome.storage.session.onChanged.addListener(({ job }) => job && render(job.newValue));
 
 title.textContent = videoId ? tab.title : "Open a YouTube video to download it.";
 render((await chrome.storage.session.get("job")).job);
+
+const duration = videoId && (await getDuration(tab.id, videoId));
+if (duration) {
+	const stored = await chrome.storage.session.get(videoId);
+	showSection(duration, stored[videoId]);
+}
