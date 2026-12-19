@@ -7,7 +7,13 @@ from messaging import read_message, write_message
 def main():
 	request = read_message(sys.stdin.buffer)
 	try:
-		for status in download(request["videoId"], request["format"]):
+		statuses = download(
+			request["videoId"],
+			request["format"],
+			request.get("start", 0),
+			request.get("end"),
+		)
+		for status in statuses:
 			write_message(sys.stdout.buffer, status)
 	except FileNotFoundError:
 		send_error("yt-dlp was not found. Install it and restart the browser.")

@@ -7,7 +7,7 @@ DOWNLOAD_DIR = Path.home() / "Downloads"
 VIDEO_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{11}")
 
 
-def build_command(video_id, audio_format):
+def build_command(video_id, audio_format, start=0, end=None):
 	if not VIDEO_ID_PATTERN.fullmatch(video_id):
 		raise ValueError("Invalid video ID.")
 	if audio_format not in AUDIO_FORMATS:
@@ -28,9 +28,34 @@ def build_command(video_id, audio_format):
 		"--paths", str(DOWNLOAD_DIR),
 		"--progress-template", "download:progress %(progress._percent|0)s",
 		"--print", "after_move:file %(filepath)s",
+		*build_section_options(start, end),
 		"--",
 		video_id,
 	]
+
+
+def build_section_options(start, end):
+	if start == 0 and end is None:
+		return []
+	if not is_valid_section(start, end):
+		raise ValueError("Invalid section.")
+
+	cut = f"-ss {start}" if end is None else f"-ss {start} -to {end}"
+	name = f"{format_time(start)}-{'end' if end is None else format_time(end)}"
+	return [
+		"--postprocessor-args", f"ExtractAudio:{cut}",
+		"--output", f"%(title)s [%(id)s] ({name}).%(ext)s",
+	]
+
+
+def is_valid_section(start, end):
+	if type(start) is not int or start < 0:
+		return False
+	return end is None or (type(end) is int and end > start)
+
+
+def format_time(seconds):
+	return f"{seconds // 60}m{seconds % 60:02}s"
 
 
 def parse_line(line):
@@ -44,9 +69,9 @@ def parse_line(line):
 	return None
 
 
-def download(video_id, audio_format):
+def download(video_id, audio_format, start=0, end=None):
 	process = subprocess.Popen(
-		build_command(video_id, audio_format),
+		build_command(video_id, audio_format, start, end),
 		stdin=subprocess.DEVNULL,
 		stdout=subprocess.PIPE,
 		stderr=subprocess.STDOUT,
