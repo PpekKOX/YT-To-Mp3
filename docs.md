@@ -20,11 +20,24 @@ popup.js <- storage.session <- background.js <- host/main.py
 | --- | --- |
 | `video-id.js` | Extracts the video ID from a YouTube URL. |
 | `popup.js` | Starts downloads and renders the current job. |
+| `player.js` | Reads the video length from the YouTube player. |
+| `section.js` | Controls the slider that selects a part of the video. |
+| `time.js` | Converts between seconds and text. |
 | `background.js` | Connects to the host and stores the current job. |
 
 The background worker owns the connection, so a download continues after the popup is closed. The job is kept in `chrome.storage.session`, which lets a reopened popup show the current state. Only one download runs at a time.
 
 The `key` in `manifest.json` gives the extension the same ID on every computer. The host accepts connections only from that ID, listed in `allowed_origins` in `com.ytmp3.host.json`. Changing the key requires updating both files.
+
+### Selecting a section
+
+The slider consists of two overlapping range inputs. Only their thumbs react to the mouse, and `start` is placed on top in the right half, so neither thumb can get stuck under the other.
+
+The times below the slider can also be typed. Typing a start after the current end moves the end to the end of the video, which makes it easy to select a later section. Text that is not a valid time is ignored.
+
+The selection is kept in `chrome.storage.session` under the video ID, so each video remembers its own section until the browser is closed.
+
+The length comes from the player response instead of the `video` element, because that element reports the length of the ad while an ad is playing. Reading it requires the `scripting` permission. If the length is unknown, the slider stays hidden and the whole video is downloaded.
 
 ## Icon
 
@@ -42,7 +55,9 @@ The `key` in `manifest.json` gives the extension the same ID on every computer. 
 
 The browser starts a new host process for each download. Brave and Edge also read Chrome's registry key, so one registration covers all three.
 
-The host accepts only an 11-character video ID and a format from `AUDIO_FORMATS`. The ID is passed to yt-dlp after `--`, so it is never treated as an option.
+The host accepts only an 11-character video ID and a format from `AUDIO_FORMATS`. The ID is passed to yt-dlp after `--`, so it is never treated as an option. `start` and `end` must be whole numbers, because they become part of the ffmpeg arguments.
+
+A section is cut by ffmpeg during conversion, after the whole audio track is downloaded. yt-dlp's own `--download-sections` is not used, because it can start several seconds too early. The section is added to the file name, so it does not collide with the full video.
 
 ## Installer
 
@@ -59,8 +74,10 @@ To update a pinned tool, change its URL, `Hash` and `ExternalSize`. For a new re
 Request:
 
 ```json
-{ "videoId": "jNQXAC9IVRw", "format": "mp3" }
+{ "videoId": "jNQXAC9IVRw", "format": "mp3", "start": 5, "end": 12 }
 ```
+
+`start` and `end` are in seconds. `end` is `null` when the section reaches the end of the video. Both are optional.
 
 Statuses:
 
