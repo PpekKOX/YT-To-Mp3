@@ -10,10 +10,29 @@ VIDEO_ID = "jNQXAC9IVRw"
 
 
 class BuildCommandTest(unittest.TestCase):
-	def test_uses_requested_format(self):
+	def test_uses_requested_audio_format(self):
 		for audio_format in ("mp3", "wav"):
 			command = build_command(VIDEO_ID, audio_format)
 			self.assertEqual(command[command.index("--audio-format") + 1], audio_format)
+
+	def test_uses_requested_video_format(self):
+		for video_format in ("mp4", "mov"):
+			command = build_command(VIDEO_ID, video_format)
+			self.assertEqual(command[command.index("--merge-output-format") + 1], video_format)
+			self.assertEqual(command[command.index("--remux-video") + 1], video_format)
+			self.assertNotIn("--extract-audio", command)
+
+	def test_limits_video_height(self):
+		command = build_command(VIDEO_ID, "mp4", height=720)
+		selector = command[command.index("--format") + 1]
+
+		self.assertEqual(selector.count("[height<=720]"), 2)
+		self.assertIn("%(title)s [%(id)s] (%(height)sp).%(ext)s", command)
+
+	def test_rejects_unsupported_video_height(self):
+		for height in (0, 480, 2160, "720", None):
+			with self.subTest(height), self.assertRaises(ValueError):
+				build_command(VIDEO_ID, "mp4", height=height)
 
 	def test_passes_video_id_after_option_separator(self):
 		self.assertEqual(build_command(VIDEO_ID, "mp3")[-2:], ["--", VIDEO_ID])
@@ -47,6 +66,16 @@ class SectionTest(unittest.TestCase):
 		self.assertIn("ExtractAudio:-ss 65", command)
 		self.assertIn("%(title)s [%(id)s] (1m05s-end).%(ext)s", command)
 
+	def test_downloads_only_the_section_of_a_video(self):
+		command = build_command(VIDEO_ID, "mov", 65, 150)
+
+		self.assertIn("*65-150", command)
+		self.assertNotIn("--postprocessor-args", command)
+		self.assertIn("%(title)s [%(id)s] (1m05s-2m30s, %(height)sp).%(ext)s", command)
+
+	def test_downloads_a_video_section_to_the_end(self):
+		self.assertIn("*65-inf", build_command(VIDEO_ID, "mp4", 65, None))
+
 	def test_rejects_invalid_section(self):
 		for start, end in ((-1, 5), (5, 5), (10, 5), (1.5, 5), ("5 -f null", 9), (0, "9 -y"), (None, 5)):
 			with self.subTest(start=start, end=end), self.assertRaises(ValueError):
@@ -74,6 +103,9 @@ class ParseLineTest(unittest.TestCase):
 	def test_ignores_other_output(self):
 		self.assertIsNone(parse_line("\n"))
 		self.assertIsNone(parse_line("[youtube] Extracting URL\n"))
+
+	def test_ignores_audio_progress_of_a_video(self):
+		self.assertIsNone(parse_line("audio 50.0\n"))
 
 
 if __name__ == "__main__":
