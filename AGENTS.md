@@ -2,7 +2,7 @@
 
 ## Overview
 
-YTMP3 is an Open-Source Web-Extension with the sole purpose of making downloading youtube videos as mp3 / wav files with ease possible.
+YTMP3 is an Open-Source Web-Extension with the sole purpose of making downloading youtube videos as mp3 / wav / mp4 / mov files with ease possible.
 
 ## How to work:
 
