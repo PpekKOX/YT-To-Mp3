@@ -1,6 +1,6 @@
 # YTMP3
 
-Open-source browser extension that saves the current YouTube video as an MP3 or WAV file.
+Open-source browser extension that saves the current YouTube video as an MP3, WAV, MP4 or MOV file.
 
 Works in Chrome, Brave and Edge on Windows.
 
@@ -36,7 +36,7 @@ Run step 2 again if you move the repository.
 
 ## Usage
 
-Open a YouTube video, click the YTMP3 icon and choose **MP3** or **WAV**. The file is saved to your Downloads folder. You can close the popup while the download is running.
+Open a YouTube video, click the YTMP3 icon and choose **MP3** or **WAV** for audio, or **MP4** or **MOV** for video. Choose the video quality (1080p, 720p or 360p) below the buttons; your choice is remembered. The file is saved to your Downloads folder. You can close the popup while the download is running.
 
 To download only a part of the video, drag the ends of the slider before choosing a format. For exact times, type them in the fields below the slider, for example `12:30` or `1:02:15`. The selection is remembered for each video until you close the browser, and the selected times are added to the file name. The slider is not available for live streams.
 

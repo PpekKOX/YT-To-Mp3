@@ -1,6 +1,6 @@
 # Architecture
 
-A browser extension cannot reliably download or convert YouTube audio on its own, so YTMP3 has two parts:
+A browser extension cannot reliably download or convert YouTube audio and video on its own, so YTMP3 has two parts:
 
 - `extension/` is the user interface.
 - `host/` is a local Python program that runs yt-dlp and ffmpeg.
@@ -55,9 +55,19 @@ The length comes from the player response instead of the `video` element, becaus
 
 The browser starts a new host process for each download. Brave and Edge also read Chrome's registry key, so one registration covers all three.
 
-The host accepts only an 11-character video ID and a format from `AUDIO_FORMATS`. The ID is passed to yt-dlp after `--`, so it is never treated as an option. `start` and `end` must be whole numbers, because they become part of the ffmpeg arguments.
+The host accepts only an 11-character video ID, a format from `AUDIO_FORMATS` or `VIDEO_FORMATS` and a height from `VIDEO_HEIGHTS`. The ID is passed to yt-dlp after `--`, so it is never treated as an option. `start` and `end` must be whole numbers, because they become part of the ffmpeg arguments.
 
-A section is cut by ffmpeg during conversion, after the whole audio track is downloaded. yt-dlp's own `--download-sections` is not used, because it can start several seconds too early. The section is added to the file name, so it does not collide with the full video.
+An audio section is cut by ffmpeg during conversion, after the whole audio track is downloaded. yt-dlp's own `--download-sections` is not used for audio, because it can start several seconds too early.
+
+A video section is downloaded with `--download-sections`, which fetches only that part. The video is not re-encoded, so the file starts at the keyframe before the section and contains an edit list that tells players to start at the exact second. Most players follow it; some editing apps may show up to a few seconds of extra video at the start. yt-dlp reports no progress for these downloads, so the popup shows a progress bar without a percentage.
+
+The section and, for videos, the actual height are added to the file name, so files do not collide.
+
+### Video formats
+
+YouTube provides H.264 only up to 1080p; higher resolutions use VP9 or AV1, which QuickTime and many editing apps cannot open. The host therefore downloads the best H.264 video up to the selected height with AAC audio and merges them without re-encoding. If a video has no separate streams, the single MP4 file is used. `--remux-video` makes sure the result is always in the requested container.
+
+Video and audio are downloaded one after another. Only the progress of the video stream is reported, so the progress bar does not restart for the much smaller audio stream.
 
 ## Installer
 
@@ -74,10 +84,10 @@ To update a pinned tool, change its URL, `Hash` and `ExternalSize`. For a new re
 Request:
 
 ```json
-{ "videoId": "jNQXAC9IVRw", "format": "mp3", "start": 5, "end": 12 }
+{ "videoId": "jNQXAC9IVRw", "format": "mp4", "height": 720, "start": 5, "end": 12 }
 ```
 
-`start` and `end` are in seconds. `end` is `null` when the section reaches the end of the video. Both are optional.
+`start` and `end` are in seconds. `end` is `null` when the section reaches the end of the video. `height` is used only for video formats and defaults to 1080. All three are optional.
 
 Statuses:
 
@@ -89,7 +99,7 @@ Statuses:
 
 ## Adding a format
 
-Add the format to `AUDIO_FORMATS` in `downloader.py` and a button with a matching `data-format` to `popup.html`. yt-dlp must support it in `--audio-format`.
+Add the format to `AUDIO_FORMATS` or `VIDEO_FORMATS` in `downloader.py` and a button with a matching `data-format` to `popup.html`. yt-dlp must support an audio format in `--audio-format` and a video format in `--merge-output-format` and `--remux-video`.
 
 ## Audio quality
 
