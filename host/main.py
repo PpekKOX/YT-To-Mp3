@@ -12,6 +12,7 @@ def main():
 			request["format"],
 			request.get("start", 0),
 			request.get("end"),
+			request.get("height", 1080),
 		)
 		for status in statuses:
 			write_message(sys.stdout.buffer, status)
