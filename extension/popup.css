@@ -85,6 +85,22 @@ h1 {
 	text-align: right;
 }
 
+.quality {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-top: 10px;
+}
+
+.quality select {
+	padding: 4px 8px;
+	border: 1px solid #8886;
+	border-radius: 6px;
+	background: Canvas;
+	color: inherit;
+	font: inherit;
+}
+
 .formats {
 	display: grid;
 	grid-template-columns: 1fr 1fr;

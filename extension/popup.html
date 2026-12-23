@@ -21,7 +21,17 @@
 		<div class="formats">
 			<button data-format="mp3" disabled>MP3</button>
 			<button data-format="wav" disabled>WAV</button>
+			<button data-format="mp4" disabled>MP4</button>
+			<button data-format="mov" disabled>MOV</button>
 		</div>
+		<label class="quality">
+			Video quality
+			<select id="quality">
+				<option value="1080">1080p</option>
+				<option value="720">720p</option>
+				<option value="360">360p</option>
+			</select>
+		</label>
 		<progress id="progress" max="100" aria-labelledby="status" hidden></progress>
 		<p id="status" role="status"></p>
 	</body>
