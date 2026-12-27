@@ -18,6 +18,17 @@
 				<input id="end-time" aria-label="End time">
 			</div>
 		</div>
+		<label id="playlist-option" class="playlist" hidden>
+			<input id="playlist" type="checkbox">
+			Whole playlist
+		</label>
+		<div id="videos" class="videos">
+			<label class="all">
+				<input id="all-videos" type="checkbox" disabled>
+				<span id="video-count"></span>
+			</label>
+			<div id="video-list" class="video-list"></div>
+		</div>
 		<div class="formats">
 			<button data-format="mp3" disabled>MP3</button>
 			<button data-format="wav" disabled>WAV</button>
@@ -34,5 +45,6 @@
 		</label>
 		<progress id="progress" max="100" aria-labelledby="status" hidden></progress>
 		<p id="status" role="status"></p>
+		<button id="cancel" class="cancel" hidden>Cancel</button>
 	</body>
 </html>
