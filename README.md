@@ -1,6 +1,6 @@
 # YTMP3
 
-Open-source browser extension that saves the current YouTube video as an MP3, WAV, MP4 or MOV file.
+Open-source browser extension that saves the current YouTube video or playlist as MP3, WAV, MP4 or MOV files.
 
 Works in Chrome, Brave and Edge on Windows.
 
@@ -36,9 +36,13 @@ Run step 2 again if you move the repository.
 
 ## Usage
 
-Open a YouTube video, click the YTMP3 icon and choose **MP3** or **WAV** for audio, or **MP4** or **MOV** for video. Choose the video quality (1080p, 720p or 360p) below the buttons; your choice is remembered. The file is saved to your Downloads folder. You can close the popup while the download is running.
+Open a YouTube video, click the YTMP3 icon and choose **MP3** or **WAV** for audio, or **MP4** or **MOV** for video. Choose the video quality (1080p, 720p or 360p) below the buttons; your choice is remembered. The file is saved to your Downloads folder. You can close the popup while the download is running, and click **Cancel** to stop it.
 
 To download only a part of the video, drag the ends of the slider before choosing a format. For exact times, type them in the fields below the slider, for example `12:30` or `1:02:15`. The selection is remembered for each video until you close the browser, and the selected times are added to the file name. The slider is not available for live streams.
+
+To download a playlist, open the playlist, or a video from it and check **Whole playlist**. All videos in the list are selected; clear the ones you do not want, then choose a format. The videos are saved to a folder named after the playlist in Downloads and numbered by their position in the playlist. Unavailable videos are skipped. Downloading the same playlist again skips the files you already have, so you can finish an interrupted download.
+
+For a YouTube Mix, the list contains the videos shown in the mix panel next to the video. Mixes on YouTube Music, Watch later, Liked videos and private playlists are not supported.
 
 ## Troubleshooting
 
