@@ -8,6 +8,6 @@ def read_message(stream):
 
 
 def write_message(stream, message):
-	payload = json.dumps(message).encode("utf-8")
+	payload = json.dumps(message, ensure_ascii=False).encode("utf-8")
 	stream.write(struct.pack("=I", len(payload)) + payload)
 	stream.flush()
