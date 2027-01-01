@@ -4,12 +4,15 @@ import threading
 
 from downloader import (
 	build_command,
+	build_info_command,
 	build_list_command,
+	build_page_command,
 	build_playlist_command,
 	build_playlist_info,
 	read_statuses,
 	start,
 	stop,
+	summarize_info,
 	summarize_list,
 	summarize_playlist,
 )
@@ -34,6 +37,8 @@ def main():
 def prepare(request):
 	if "playlistId" in request:
 		return build_list_command(request["playlistId"]), None, summarize_list
+	if "format" not in request:
+		return build_info_command(request["url"]), None, summarize_info
 	if "videos" in request:
 		command = build_playlist_command(
 			request["videos"],
@@ -42,8 +47,9 @@ def prepare(request):
 			request.get("height", 1080),
 		)
 		return command, build_playlist_info(request["title"], request["videos"]), summarize_playlist
-	command = build_command(
-		request["videoId"],
+	build, target = (build_page_command, request["url"]) if "url" in request else (build_command, request["videoId"])
+	command = build(
+		target,
 		request["format"],
 		request.get("start", 0),
 		request.get("end"),

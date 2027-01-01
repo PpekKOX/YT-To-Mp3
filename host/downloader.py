@@ -2,6 +2,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from urllib.parse import urlparse
 
 AUDIO_FORMATS = ("mp3", "wav")
 VIDEO_FORMATS = ("mp4", "mov")
@@ -11,6 +12,7 @@ VIDEO_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{11}")
 PLAYLIST_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{2,64}")
 PLAYLIST_URL = "https://www.youtube.com/playlist?list="
 MAX_PLAYLIST_LENGTH = 5000
+MAX_URL_LENGTH = 2048
 RESERVED_NAME_PATTERN = re.compile(r"(CON|PRN|AUX|NUL|COM\d|LPT\d)(\..*)?", re.IGNORECASE)
 PROGRESS = "%(progress._percent|0)s %(info.playlist_autonumber|)s %(info.n_entries|)s"
 YT_DLP = [
@@ -27,8 +29,36 @@ def build_command(video_id, file_format, start=0, end=None, height=1080):
 	if not VIDEO_ID_PATTERN.fullmatch(video_id):
 		raise ValueError("Invalid video ID.")
 
+	return build_single_command(video_id, file_format, start, end, height)
+
+
+def build_page_command(url, file_format, start=0, end=None, height=1080):
+	if not is_valid_url(url):
+		raise ValueError("Invalid page URL.")
+
+	return build_single_command(url, file_format, start, end, height)
+
+
+def build_single_command(target, file_format, start, end, height):
 	options = build_format_options(file_format, get_section(start, end), height)
-	return build_download_command(options, ["--", video_id])
+	return build_download_command(options, ["--no-playlist", "--", target])
+
+
+def build_info_command(url):
+	if not is_valid_url(url):
+		raise ValueError("Invalid page URL.")
+
+	return [
+		*YT_DLP,
+		"--simulate",
+		"--no-playlist",
+		"--flat-playlist",
+		"--format", "bv*/b",
+		"--print", "video %(.{duration,vcodec})j",
+		"--print", "playlist:playlist %(title)j",
+		"--",
+		url,
+	]
 
 
 def build_list_command(playlist_id):
@@ -65,6 +95,13 @@ def build_download_command(options, source):
 		*options,
 		*source,
 	]
+
+
+def is_valid_url(url):
+	if type(url) is not str or len(url) > MAX_URL_LENGTH or not url.isprintable() or " " in url:
+		return False
+	parsed = urlparse(url)
+	return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
 def is_valid_playlist(videos, items):
@@ -142,9 +179,9 @@ def build_video_options(video_format, section, height, output_prefix):
 	if height not in VIDEO_HEIGHTS:
 		raise ValueError("Unsupported video quality.")
 
-	limit = f"[height<={height}]"
 	options = [
-		"--format", f"bv*[vcodec^=avc1]{limit}+ba[acodec^=mp4a]/b[ext=mp4]{limit}",
+		"--format", "bv*+ba/b",
+		"--format-sort", f"vcodec:h264,res:{height},acodec:aac",
 		"--merge-output-format", video_format,
 		"--remux-video", video_format,
 		"--progress-template", f"download:%(info.height&progress|audio)s {PROGRESS}",
@@ -206,6 +243,36 @@ def summarize_playlist(statuses):
 			failed += 1
 			error = status
 	yield {"status": "done", "saved": saved, "failed": failed} if saved or not error else error
+
+
+def summarize_info(statuses):
+	videos = []
+	is_playlist = False
+	error = {"status": "error", "message": "The page could not be read."}
+	for status in statuses:
+		if status["status"] == "video":
+			videos.append(status["video"])
+		elif status["status"] == "playlist":
+			is_playlist = True
+		elif status["status"] == "error":
+			error = status
+	if is_playlist:
+		yield {"status": "error", "message": "Only YouTube playlists are supported."}
+	elif videos:
+		yield build_info(videos[0])
+	elif error["message"].startswith("Unsupported URL"):
+		yield {"status": "error", "message": "This page is not supported."}
+	else:
+		yield error
+
+
+def build_info(video):
+	duration = video.get("duration")
+	return {
+		"status": "info",
+		"duration": int(duration) if duration else None,
+		"video": video.get("vcodec") != "none",
+	}
 
 
 def summarize_list(statuses):
