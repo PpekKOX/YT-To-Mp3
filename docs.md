@@ -1,6 +1,6 @@
 # Architecture
 
-A browser extension cannot reliably download or convert YouTube audio and video on its own, so YTMP3 has two parts:
+A browser extension cannot reliably download or convert audio and video from YouTube and other sites on its own, so YTMP3 has two parts:
 
 - `extension/` is the user interface.
 - `host/` is a local Python program that runs yt-dlp and ffmpeg.
@@ -12,22 +12,23 @@ They communicate through [Native Messaging](https://developer.chrome.com/docs/ex
 ```
 popup.js -> background.js -> host/main.py -> yt-dlp -> ffmpeg
 popup.js <- storage.session <- background.js <- host/main.py
-playlist.js <-> host/main.py -> yt-dlp
+popup.js, playlist.js <-> host.js <-> host/main.py -> yt-dlp
 ```
 
 ## Extension
 
 | File | Responsibility |
 | --- | --- |
-| `youtube-url.js` | Extracts the video and playlist IDs from a YouTube URL. |
+| `youtube-url.js` | Extracts the video and playlist IDs from a YouTube URL and recognizes pages of other sites. |
 | `popup.js` | Starts downloads and renders the current job. |
 | `player.js` | Reads the video length from the YouTube player. |
 | `section.js` | Controls the slider that selects a part of the video. |
 | `time.js` | Converts between seconds and text. |
 | `playlist.js` | Loads the title and videos of a playlist or mix. |
+| `tiktok.js` | Reads the video shown in the TikTok feed. |
 | `video-list.js` | Controls the list that selects videos of a playlist. |
 | `background.js` | Connects to the host, stores the current job and cancels it. |
-| `host.js` | Names the native host. |
+| `host.js` | Names the native host and asks it questions whose answers are kept for the session. |
 
 The background worker owns the connection, so a download continues after the popup is closed. The job is kept in `chrome.storage.session`, which lets a reopened popup show the current state. Only one download runs at a time. **Cancel** closes the connection, which makes the host stop the download.
 
@@ -41,7 +42,7 @@ The slider consists of two overlapping range inputs. Only their thumbs react to 
 
 The times below the slider can also be typed. Typing a start after the current end moves the end to the end of the video, which makes it easy to select a later section. Text that is not a valid time is ignored.
 
-The selection is kept in `chrome.storage.session` under the video ID, so each video remembers its own section until the browser is closed.
+The selection is kept in `chrome.storage.session` under the video ID, or the page URL on other sites, so each video remembers its own section until the browser is closed.
 
 The length comes from the player response instead of the `video` element, because that element reports the length of the ad while an ad is playing. Reading it requires the `scripting` permission. If the length is unknown, the slider stays hidden and the whole video is downloaded.
 
@@ -61,6 +62,16 @@ The request contains the playlist title, the IDs of all listed videos and the po
 
 During a playlist download the popup shows which video is being downloaded, and the progress bar shows the progress of the whole playlist.
 
+### Other sites
+
+On any `http` or `https` page outside YouTube, the popup asks the host to check the page first, because only yt-dlp knows whether a site is supported. The check takes a few seconds and tells whether the page has a single video, how long it is and whether it has a picture. The answer is kept in `chrome.storage.session` under `page:<URL>`, so reopening the popup is instant. Failed checks are not kept, so they are retried.
+
+Until the check succeeds, all buttons are disabled. **MP4** and **MOV** stay disabled on pages with audio only, such as Bandcamp or SoundCloud. The slider appears when the length is known. The request contains the page `url` instead of `videoId`.
+
+YouTube pages do not use the check: video and playlist IDs are read from the URL, as before, and other YouTube pages such as the home page are not offered.
+
+The TikTok feed keeps the same URL, such as `/foryou`, while scrolling, and yt-dlp does not support it. On TikTok pages other than a video page, the popup therefore looks for the video that fills most of the window. Its player wrapper has the ID `xgwrapper-<n>-<video ID>`, and the page check and download use `https://www.tiktok.com/@/video/<video ID>`, which yt-dlp accepts without the author's name. If no video is visible, the page URL is used as on other sites.
+
 ## Icon
 
 `assets/icon.svg` is the source. After changing it, export it to `extension/icons/` as 16, 32, 48 and 128 px PNG files and to `installer/icon.ico`.
@@ -77,7 +88,7 @@ During a playlist download the popup shows which video is being downloaded, and 
 
 The browser starts a new host process for each download. Brave and Edge also read Chrome's registry key, so one registration covers all three.
 
-The host accepts only 11-character video IDs, a playlist ID of 2 to 64 letters, digits, `-` and `_`, a format from `AUDIO_FORMATS` or `VIDEO_FORMATS` and a height from `VIDEO_HEIGHTS`. The video ID, or the playlist URL built from the playlist ID, is passed to yt-dlp after `--`, so it is never treated as an option. `start` and `end` must be whole numbers, because they become part of the ffmpeg arguments.
+The host accepts only 11-character video IDs, a playlist ID of 2 to 64 letters, digits, `-` and `_`, an `http` or `https` page URL of at most 2048 printable characters without spaces, a format from `AUDIO_FORMATS` or `VIDEO_FORMATS` and a height from `VIDEO_HEIGHTS`. The video ID, the page URL or the playlist URL built from the playlist ID is passed to yt-dlp after `--`, so it is never treated as an option. `--no-playlist` makes sure a single download never turns into a playlist. `start` and `end` must be whole numbers, because they become part of the ffmpeg arguments.
 
 An audio section is cut by ffmpeg during conversion, after the whole audio track is downloaded. yt-dlp's own `--download-sections` is not used for audio, because it can start several seconds too early.
 
@@ -87,7 +98,9 @@ The section and, for videos, the actual height are added to the file name, so fi
 
 ### Video formats
 
-YouTube provides H.264 only up to 1080p; higher resolutions use VP9 or AV1, which QuickTime and many editing apps cannot open. The host therefore downloads the best H.264 video up to the selected height with AAC audio and merges them without re-encoding. If a video has no separate streams, the single MP4 file is used. `--remux-video` makes sure the result is always in the requested container.
+QuickTime and many editing apps cannot open VP9 or AV1, and YouTube provides H.264 only up to 1080p. The host therefore lets yt-dlp sort the formats with `--format-sort vcodec:h264,res:<height>,acodec:aac`: H.264 first, then the highest resolution up to the selected one, then AAC audio. Video and audio are merged without re-encoding. If a site has no H.264, the best available codec is used as it is, because re-encoding would be slow. `--remux-video` makes sure the result is always in the requested container.
+
+Sorting instead of filtering matters on other sites. `res` is the shorter side, so a vertical 720×1280 TikTok video counts as 720p. Formats without a known resolution are still considered, and the site's own preferences are kept, which for example avoids TikTok's watermarked version. The file name contains the height, so a vertical video is labelled with its longer side, for example `1280p`.
 
 Video and audio are downloaded one after another. Only the progress of the video stream is reported, so the progress bar does not restart for the much smaller audio stream.
 
@@ -135,6 +148,19 @@ The selected videos of a playlist are requested with `title`, `videos` and `item
 
 ```json
 { "title": "Mix - Royalty Free Music", "videos": ["GT9UPBwV3uM", "_NqAll0okBU", "GJJ-7H1QXac"], "items": [1, 3], "format": "mp3" }
+```
+
+A video on another site is requested with its page `url` instead of `videoId`:
+
+```json
+{ "url": "https://www.dailymotion.com/video/x5kesuj", "format": "mp4", "height": 720, "start": 10, "end": 20 }
+```
+
+A request with only `url` checks the page and is answered with a single `info` status. `duration` is in whole seconds or `null`, and `video` is `false` for pages with audio only:
+
+```json
+{ "url": "https://www.dailymotion.com/video/x5kesuj" }
+{ "status": "info", "duration": 187, "video": true }
 ```
 
 A request with only `playlistId` lists the playlist and is answered with a single `list` status. Videos that are no longer available have no title:

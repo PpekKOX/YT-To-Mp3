@@ -1,6 +1,6 @@
 # YTMP3
 
-Open-source browser extension that saves the current YouTube video or playlist as MP3, WAV, MP4 or MOV files.
+Open-source browser extension that saves videos and playlists from YouTube, and videos from over a thousand other sites, as MP3, WAV, MP4 or MOV files.
 
 Works in Chrome, Brave and Edge on Windows.
 
@@ -44,6 +44,10 @@ To download a playlist, open the playlist, or a video from it and check **Whole 
 
 For a YouTube Mix, the list contains the videos shown in the mix panel next to the video. Mixes on YouTube Music, Watch later, Liked videos and private playlists are not supported.
 
+### Other sites
+
+YTMP3 also works on the [sites supported by yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), for example Dailymotion, TikTok, Twitch, SoundCloud and Bandcamp. Open the page of a single video, or scroll the TikTok feed to it, and click the YTMP3 icon. The page is checked for a few seconds first; then choose a format as on YouTube. **MP4** and **MOV** are disabled on pages with audio only. Sites that require signing in, such as Vimeo or Reddit, and playlists outside YouTube are not supported yet.
+
 ## Troubleshooting
 
 | Message | Solution |
@@ -51,6 +55,7 @@ For a YouTube Mix, the list contains the videos shown in the mix panel next to t
 | `Specified native messaging host not found.` | Run `YTMP3-Setup.exe` again, or `host\install.ps1` for a manual installation. |
 | `yt-dlp was not found.` | Run `YTMP3-Setup.exe` again, or install yt-dlp and restart the browser. |
 | `ffmpeg not found` | Run `YTMP3-Setup.exe` again, or install ffmpeg and restart the browser. |
+| `This page is not supported.` | Open the page of a single video. If the site is listed as supported by yt-dlp, run **Update YTMP3** from the Start menu. |
 | Downloads that used to work now fail | Run **Update YTMP3** from the Start menu, or `winget upgrade yt-dlp.yt-dlp` for a manual installation. |
 
 ## Development
