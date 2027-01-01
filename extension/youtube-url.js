@@ -17,6 +17,12 @@ export function getVideoId(url) {
 	return parsed.pathname.match(/^\/(?:shorts|live)\/([^/]+)/)?.[1] ?? null;
 }
 
+export function getPageUrl(url) {
+	if (!URL.canParse(url) || parseYouTubeUrl(url)) return null;
+
+	return ["http:", "https:"].includes(new URL(url).protocol) ? url : null;
+}
+
 export function getPlaylistId(url) {
 	const parsed = parseYouTubeUrl(url);
 	if (!["/watch", "/playlist"].includes(parsed?.pathname)) return null;

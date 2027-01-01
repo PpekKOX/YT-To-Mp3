@@ -8,6 +8,7 @@
 	</head>
 	<body>
 		<h1 id="title">YTMP3</h1>
+		<p id="page-status" class="page-status" hidden></p>
 		<div id="section" class="section" hidden>
 			<div class="slider">
 				<input id="start" type="range" value="0" aria-label="Start">
@@ -32,8 +33,8 @@
 		<div class="formats">
 			<button data-format="mp3" disabled>MP3</button>
 			<button data-format="wav" disabled>WAV</button>
-			<button data-format="mp4" disabled>MP4</button>
-			<button data-format="mov" disabled>MOV</button>
+			<button data-format="mp4" data-video disabled>MP4</button>
+			<button data-format="mov" data-video disabled>MOV</button>
 		</div>
 		<label class="quality">
 			Video quality

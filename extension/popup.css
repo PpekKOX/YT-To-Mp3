@@ -15,6 +15,11 @@ h1 {
 	overflow-wrap: anywhere;
 }
 
+.page-status {
+	margin: 0 0 12px;
+	overflow-wrap: anywhere;
+}
+
 .section {
 	margin-bottom: 12px;
 }

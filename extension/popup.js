@@ -1,10 +1,13 @@
+import { lookUp } from "./host.js";
 import { getDuration } from "./player.js";
 import { getPlaylist } from "./playlist.js";
 import { getSection, showSection } from "./section.js";
+import { getFeedVideoUrl } from "./tiktok.js";
 import { getSelection, showMessage, showVideos } from "./video-list.js";
-import { getPlaylistId, getVideoId } from "./youtube-url.js";
+import { getPageUrl, getPlaylistId, getVideoId } from "./youtube-url.js";
 
 const title = document.querySelector("#title");
+const pageStatus = document.querySelector("#page-status");
 const buttons = document.querySelectorAll(".formats button");
 const progress = document.querySelector("#progress");
 const status = document.querySelector("#status");
@@ -18,10 +21,13 @@ const videoList = document.querySelector("#videos");
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 const videoId = getVideoId(tab.url);
 const playlistId = getPlaylistId(tab.url);
+const pageUrl = (await getFeedVideoUrl(tab)) ?? getPageUrl(tab.url);
 const playlistKey = `playlist:${playlistId}`;
+const sectionKey = videoId ?? pageUrl;
 
 let isDownloading = false;
 let loadedPlaylist = null;
+let pageInfo = null;
 let excluded = [];
 
 function getDownloadingText(percent) {
@@ -49,13 +55,14 @@ const statusTexts = {
 	cancelled: () => "Download cancelled.",
 };
 
-function canDownload() {
-	if (!playlist.checked) return Boolean(videoId);
-	return Boolean(loadedPlaylist) && getSelection().items.length > 0;
+function canDownload(button) {
+	if (playlist.checked) return Boolean(loadedPlaylist) && getSelection().items.length > 0;
+	if (pageUrl) return Boolean(pageInfo) && (pageInfo.video || !("video" in button.dataset));
+	return Boolean(videoId);
 }
 
 function renderButtons() {
-	buttons.forEach((button) => (button.disabled = isDownloading || !canDownload()));
+	buttons.forEach((button) => (button.disabled = isDownloading || !canDownload(button)));
 }
 
 function render(job) {
@@ -72,7 +79,10 @@ function render(job) {
 
 function getRequest(format) {
 	const request = { format, height: Number(quality.value) };
-	if (!playlist.checked) return { ...request, videoId, ...getSection() };
+	if (!playlist.checked) {
+		const target = videoId ? { videoId } : { url: pageUrl };
+		return { ...request, ...target, ...getSection() };
+	}
 
 	const { title, videos } = loadedPlaylist;
 	return { ...request, title, videos: videos.map(({ id }) => id), items: getSelection().items };
@@ -85,6 +95,25 @@ async function loadPlaylist() {
 		showVideos(loadedPlaylist.videos, excluded);
 	} catch (error) {
 		showMessage(`Error: ${error.message}`);
+	}
+	renderButtons();
+}
+
+async function showStoredSection(duration) {
+	const stored = await chrome.storage.session.get(sectionKey);
+	showSection(duration, stored[sectionKey]);
+}
+
+async function loadPageInfo() {
+	pageStatus.hidden = false;
+	pageStatus.textContent = "Checking this page…";
+	try {
+		pageInfo = await lookUp(`page:${pageUrl}`, { url: pageUrl });
+		pageStatus.hidden = pageInfo.video;
+		pageStatus.textContent = "This page has no video, only audio.";
+		if (pageInfo.duration) showStoredSection(pageInfo.duration);
+	} catch (error) {
+		pageStatus.textContent = `Error: ${error.message}`;
 	}
 	renderButtons();
 }
@@ -107,7 +136,7 @@ quality.addEventListener("change", () =>
 );
 
 section.addEventListener("input", () =>
-	chrome.storage.session.set({ [videoId]: getSection() }),
+	chrome.storage.session.set({ [sectionKey]: getSection() }),
 );
 
 playlist.addEventListener("change", () => {
@@ -122,7 +151,7 @@ videoList.addEventListener("change", () => {
 
 chrome.storage.session.onChanged.addListener(({ job }) => job && render(job.newValue));
 
-title.textContent = videoId || playlistId ? tab.title : "Open a YouTube video or playlist to download it.";
+title.textContent = videoId || playlistId || pageUrl ? tab.title : "Open a page with a video to download it.";
 const isPlaylistPage = Boolean(playlistId && !videoId);
 const playlistState = playlistId && (await chrome.storage.session.get(playlistKey))[playlistKey];
 excluded = playlistState?.excluded ?? [];
@@ -132,9 +161,7 @@ playlist.disabled = isPlaylistPage;
 quality.value = (await chrome.storage.local.get("height")).height ?? quality.value;
 render((await chrome.storage.session.get("job")).job);
 if (playlist.checked) loadPlaylist();
+if (pageUrl) loadPageInfo();
 
 const duration = videoId && (await getDuration(tab.id, videoId));
-if (duration) {
-	const stored = await chrome.storage.session.get(videoId);
-	showSection(duration, stored[videoId]);
-}
+if (duration) showStoredSection(duration);
