@@ -7,7 +7,9 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "host"))
 
 from downloader import (
 	build_command,
+	build_info_command,
 	build_list_command,
+	build_page_command,
 	build_playlist_command,
 	build_playlist_info,
 	get_folder_name,
@@ -15,6 +17,7 @@ from downloader import (
 	read_statuses,
 	start,
 	stop,
+	summarize_info,
 	summarize_list,
 	summarize_playlist,
 )
@@ -22,6 +25,20 @@ from downloader import (
 VIDEO_ID = "jNQXAC9IVRw"
 OTHER_VIDEO_ID = "GT9UPBwV3uM"
 PLAYLIST_ID = "PLPPomK5QKeyWV7PYC9s-PxrDhVIDpt4Oe"
+PAGE_URL = "https://www.dailymotion.com/video/x5kesuj"
+INVALID_URLS = (
+	"",
+	"example.com",
+	"ftp://example.com/video",
+	"javascript:alert(1)",
+	"https://",
+	"--exec=calc",
+	f"{PAGE_URL}\n--exec=calc",
+	"https://example.com/a b",
+	"https://example.com/" + "a" * 2048,
+	None,
+	5,
+)
 VIDEOS = [VIDEO_ID, OTHER_VIDEO_ID, "C15XiNY9Qig"]
 
 
@@ -38,11 +55,11 @@ class BuildCommandTest(unittest.TestCase):
 			self.assertEqual(command[command.index("--remux-video") + 1], video_format)
 			self.assertNotIn("--extract-audio", command)
 
-	def test_limits_video_height(self):
+	def test_prefers_h264_up_to_the_selected_resolution(self):
 		command = build_command(VIDEO_ID, "mp4", height=720)
-		selector = command[command.index("--format") + 1]
 
-		self.assertEqual(selector.count("[height<=720]"), 2)
+		self.assertEqual(command[command.index("--format") + 1], "bv*+ba/b")
+		self.assertEqual(command[command.index("--format-sort") + 1], "vcodec:h264,res:720,acodec:aac")
 		self.assertIn("%(title)s [%(id)s] (%(height)sp).%(ext)s", command)
 
 	def test_rejects_unsupported_video_height(self):
@@ -51,7 +68,10 @@ class BuildCommandTest(unittest.TestCase):
 				build_command(VIDEO_ID, "mp4", height=height)
 
 	def test_passes_video_id_after_option_separator(self):
-		self.assertEqual(build_command(VIDEO_ID, "mp3")[-2:], ["--", VIDEO_ID])
+		command = build_command(VIDEO_ID, "mp3")
+
+		self.assertEqual(command[-2:], ["--", VIDEO_ID])
+		self.assertIn("--no-playlist", command)
 
 	def test_rejects_invalid_video_id(self):
 		for video_id in ("", "short", "--exec=calc", f"{VIDEO_ID}\n", "https://example.com"):
@@ -61,6 +81,74 @@ class BuildCommandTest(unittest.TestCase):
 	def test_rejects_unsupported_format(self):
 		with self.assertRaises(ValueError):
 			build_command(VIDEO_ID, "exe")
+
+
+class PageCommandTest(unittest.TestCase):
+	def test_passes_page_url_after_option_separator(self):
+		command = build_page_command(PAGE_URL, "mp4", 65, 150, 720)
+
+		self.assertEqual(command[-3:], ["--no-playlist", "--", PAGE_URL])
+		self.assertIn("*65-150", command)
+		self.assertIn("vcodec:h264,res:720,acodec:aac", command)
+
+	def test_rejects_invalid_page_url(self):
+		for url in INVALID_URLS:
+			with self.subTest(url=url), self.assertRaises(ValueError):
+				build_page_command(url, "mp3")
+
+
+class InfoCommandTest(unittest.TestCase):
+	def test_checks_the_page_without_downloading(self):
+		command = build_info_command(PAGE_URL)
+
+		self.assertIn("--simulate", command)
+		self.assertIn("--no-playlist", command)
+		self.assertEqual(command[-2:], ["--", PAGE_URL])
+
+	def test_rejects_invalid_page_url(self):
+		for url in INVALID_URLS:
+			with self.subTest(url=url), self.assertRaises(ValueError):
+				build_info_command(url)
+
+
+class SummarizeInfoTest(unittest.TestCase):
+	def test_describes_a_video(self):
+		statuses = [{"status": "video", "video": {"duration": 187.6, "vcodec": "avc1.640028"}}]
+
+		self.assertEqual(
+			list(summarize_info(statuses)), [{"status": "info", "duration": 187, "video": True}]
+		)
+
+	def test_recognizes_audio_only_pages(self):
+		statuses = [{"status": "video", "video": {"duration": 9.8, "vcodec": "none"}}]
+
+		self.assertFalse(list(summarize_info(statuses))[0]["video"])
+
+	def test_treats_an_unknown_codec_as_video(self):
+		self.assertEqual(
+			list(summarize_info([{"status": "video", "video": {}}])),
+			[{"status": "info", "duration": None, "video": True}],
+		)
+
+	def test_rejects_playlists(self):
+		statuses = [{"status": "video", "video": {}}, {"status": "playlist", "title": "EP"}]
+
+		self.assertEqual(
+			list(summarize_info(statuses)),
+			[{"status": "error", "message": "Only YouTube playlists are supported."}],
+		)
+
+	def test_explains_unsupported_pages(self):
+		error = {"status": "error", "message": "Unsupported URL: https://example.com/"}
+
+		self.assertEqual(
+			list(summarize_info([error])), [{"status": "error", "message": "This page is not supported."}]
+		)
+
+	def test_passes_other_errors(self):
+		error = {"status": "error", "message": "[vimeo] 1: The web client only works when logged-in."}
+
+		self.assertEqual(list(summarize_info([error])), [error])
 
 
 class ListCommandTest(unittest.TestCase):

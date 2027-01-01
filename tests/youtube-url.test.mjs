@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { getPlaylistId, getVideoId, isMix } from "../extension/youtube-url.js";
+import { getPageUrl, getPlaylistId, getVideoId, isMix } from "../extension/youtube-url.js";
 
 const VIDEO_ID = "jNQXAC9IVRw";
 const PLAYLIST_ID = "PLPPomK5QKeyWV7PYC9s-PxrDhVIDpt4Oe";
@@ -64,3 +64,26 @@ test("recognizes mixes", () => {
 	assert.equal(isMix(MIX_ID), true);
 	assert.equal(isMix(PLAYLIST_ID), false);
 });
+
+const pageUrls = [
+	"https://www.dailymotion.com/video/x5kesuj",
+	"http://example.com/watch?v=1",
+	"https://www.tiktok.com/@tiktok/video/7724423686693932319",
+];
+
+const urlsWithoutPage = [
+	undefined,
+	"chrome://extensions",
+	"file:///C:/video.mp4",
+	"https://www.youtube.com/",
+	`https://www.youtube.com/watch?v=${VIDEO_ID}`,
+	`https://music.youtube.com/playlist?list=${PLAYLIST_ID}`,
+];
+
+for (const url of pageUrls) {
+	test(`treats ${url} as a page`, () => assert.equal(getPageUrl(url), url));
+}
+
+for (const url of urlsWithoutPage) {
+	test(`does not treat ${url} as a page`, () => assert.equal(getPageUrl(url), null));
+}
